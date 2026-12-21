@@ -1,0 +1,265 @@
+{
+ "meals": [
+  {
+   "key": "musalla_1",
+   "ar": "المصليات ١",
+   "nutrition": {
+    "kcal": 705,
+    "carbs": 97.2,
+    "protein": 21.0,
+    "fat": 29.9,
+    "sat_fat": 9.2,
+    "fiber": 12.1,
+    "free_sugars": "≤ 1.6",
+    "sodium": 668
+   },
+   "components": [
+    {
+     "key": "dates_whole",
+     "ar": "تمور المصليات (بنواة)",
+     "portion": "3 حبات، 34 جم معًا"
+    },
+    {
+     "key": "yogurt_120",
+     "ar": "زبادي كامل الدسم",
+     "portion": "120 إلى 170 جم"
+    },
+    {
+     "key": "zamzam_330",
+     "ar": "ماء زمزم",
+     "portion": "330 مل"
+    },
+    {
+     "key": "cream_cheese_18",
+     "ar": "جبن كريمي",
+     "portion": "18 جم"
+    },
+    {
+     "key": "fatoot_bur",
+     "ar": "فتوت بر",
+     "portion": "قطعتان، 60 جم للقطعة"
+    },
+    {
+     "key": "almonds_20",
+     "ar": "لوز غير مملح",
+     "portion": "20 جم"
+    },
+    {
+     "key": "millet_cupcake",
+     "ar": "كب كيك دخن بالتمر",
+     "portion": "35 جم"
+    }
+   ]
+  },
+  {
+   "key": "musalla_2",
+   "ar": "المصليات ٢",
+   "nutrition": {
+    "kcal": 710,
+    "carbs": 116.8,
+    "protein": 24.9,
+    "fat": 16.1,
+    "sat_fat": 6.2,
+    "fiber": 10.1,
+    "free_sugars": "≤ 1.5",
+    "sodium": 529
+   },
+   "components": [
+    {
+     "key": "dates_whole",
+     "ar": "تمور المصليات (بنواة)",
+     "portion": "3 حبات، 34 جم معًا"
+    },
+    {
+     "key": "yogurt_120",
+     "ar": "زبادي كامل الدسم",
+     "portion": "120 إلى 170 جم"
+    },
+    {
+     "key": "zamzam_330",
+     "ar": "ماء زمزم",
+     "portion": "330 مل"
+    },
+    {
+     "key": "cream_cheese_18",
+     "ar": "جبن كريمي",
+     "portion": "18 جم"
+    },
+    {
+     "key": "ishrik",
+     "ar": "إشريك",
+     "portion": "75 جم"
+    },
+    {
+     "key": "protein_bar",
+     "ar": "بروتين بار",
+     "portion": "40 جم"
+    },
+    {
+     "key": "dried_apricot",
+     "ar": "مشمش مجفف",
+     "portion": "40 جم"
+    }
+   ]
+  },
+  {
+   "key": "musalla_3",
+   "ar": "المصليات ٣",
+   "nutrition": {
+    "kcal": 702,
+    "carbs": 115.7,
+    "protein": 25.6,
+    "fat": 20.1,
+    "sat_fat": 7.3,
+    "fiber": 12.7,
+    "free_sugars": "≤ 1.1",
+    "sodium": 501
+   },
+   "components": [
+    {
+     "key": "dates_whole",
+     "ar": "تمور المصليات (بنواة)",
+     "portion": "3 حبات، 34 جم معًا"
+    },
+    {
+     "key": "yogurt_120",
+     "ar": "زبادي كامل الدسم",
+     "portion": "120 إلى 170 جم"
+    },
+    {
+     "key": "zamzam_330",
+     "ar": "ماء زمزم",
+     "portion": "330 مل"
+    },
+    {
+     "key": "cream_cheese_18",
+     "ar": "جبن كريمي",
+     "portion": "18 جم"
+    },
+    {
+     "key": "fatoot_bur",
+     "ar": "فتوت بر",
+     "portion": "قطعتان، 60 جم للقطعة"
+    },
+    {
+     "key": "protein_balls",
+     "ar": "بروتين بول",
+     "portion": "كرتان، 35 جم معًا"
+    },
+    {
+     "key": "raisins",
+     "ar": "زبيب",
+     "portion": "30 جم"
+    }
+   ]
+  },
+  {
+   "key": "nusk_1",
+   "ar": "النسك ١",
+   "nutrition": {
+    "kcal": 497,
+    "carbs": 64.3,
+    "protein": 11.5,
+    "fat": 25.5,
+    "sat_fat": 2.9,
+    "fiber": 6.9,
+    "free_sugars": "0",
+    "sodium": 81
+   },
+   "components": [
+    {
+     "key": "dates_pitted",
+     "ar": "تمور النسك منزوعة النوى",
+     "portion": "3 حبات، 34 جم معًا"
+    },
+    {
+     "key": "water_200",
+     "ar": "ماء شرب",
+     "portion": "200 مل"
+    },
+    {
+     "key": "croissant_mixed",
+     "ar": "كروسان محشي منوع",
+     "portion": "قطعتان، 35 جم لكل قطعة"
+    },
+    {
+     "key": "almonds_20",
+     "ar": "لوز غير مملح",
+     "portion": "20 جم"
+    }
+   ]
+  },
+  {
+   "key": "nusk_2",
+   "ar": "النسك ٢",
+   "nutrition": {
+    "kcal": 436,
+    "carbs": 58.8,
+    "protein": 16.0,
+    "fat": 17.2,
+    "sat_fat": 1.8,
+    "fiber": 9.9,
+    "free_sugars": "0",
+    "sodium": 219
+   },
+   "components": [
+    {
+     "key": "dates_pitted",
+     "ar": "تمور النسك منزوعة النوى",
+     "portion": "3 حبات، 34 جم معًا"
+    },
+    {
+     "key": "water_200",
+     "ar": "ماء شرب",
+     "portion": "200 مل"
+    },
+    {
+     "key": "fatoot_cheese",
+     "ar": "فتوت بالجبن",
+     "portion": "قطعتان، 35 جم للقطعة"
+    },
+    {
+     "key": "almonds_20",
+     "ar": "لوز غير مملح",
+     "portion": "20 جم"
+    }
+   ]
+  },
+  {
+   "key": "nusk_3",
+   "ar": "النسك ٣",
+   "nutrition": {
+    "kcal": 497,
+    "carbs": 64.3,
+    "protein": 11.5,
+    "fat": 25.5,
+    "sat_fat": 2.9,
+    "fiber": 6.9,
+    "free_sugars": "0",
+    "sodium": 81
+   },
+   "components": [
+    {
+     "key": "dates_pitted",
+     "ar": "تمور النسك منزوعة النوى",
+     "portion": "3 حبات، 34 جم معًا"
+    },
+    {
+     "key": "water_200",
+     "ar": "ماء شرب",
+     "portion": "200 مل"
+    },
+    {
+     "key": "croissant_mixed",
+     "ar": "كروسان محشي منوع",
+     "portion": "قطعتان، 35 جم لكل قطعة"
+    },
+    {
+     "key": "almonds_20",
+     "ar": "لوز غير مملح",
+     "portion": "20 جم"
+    }
+   ]
+  }
+ ]
+}

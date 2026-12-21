@@ -1,0 +1,32 @@
+# The app listens on 127.0.0.1:3100; a reverse proxy (Caddy or Nginx) in front serves
+# https://m.sufar.org and passes X-Forwarded-For. See docs/DEPLOYMENT.md.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: meal
+      POSTGRES_DB: meal
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meal -d meal"]
+      interval: 5s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://meal:${DB_PASSWORD}@db:5432/meal
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - files:/data/files
+volumes:
+  pgdata:
+  files:

@@ -6,7 +6,8 @@ import { close, freshDb } from "./helpers/db";
 import type { Db } from "../src/server/db";
 import { ratings } from "../src/server/db/schema";
 import { comments, dashboard, exportRatings, myRating, processComments, RatingProblem, ratingWindow, submitRating, type RatingInput } from "../src/server/ratings";
-import { DEFAULT_SETTINGS, saveSettings } from "../src/server/settings";
+import { DEFAULT_SETTINGS, saveSettings, settingsProblems } from "../src/server/settings";
+import { DEFAULT_TAGS } from "../src/server/catalog";
 import { resetLimits } from "../src/server/rate-limit";
 
 let db: Db;
@@ -85,11 +86,11 @@ test("inputs are checked: stars, meal, city of the meal, tags, comment length, s
   await bad({ mealKey: "pizza" });
   await bad({ mealKey: "nusk_1", site: "madinah" }); // Nusk meals are served in Makkah only.
   await bad({ site: "riyadh" });
-  await bad({ tags: ["hack"] });
+  await bad({ stars: 2, tags: ["hack"] });
   await bad({ comment: "x".repeat(501) });
   await bad({ supplier: 9 });
   await bad({ deviceId: "short" });
-  const ok = await submitRating(db, input({ supplier: null, tags: ["damaged", "damaged"] }), DAY5);
+  const ok = await submitRating(db, input({ stars: 3, supplier: null, tags: ["damaged", "damaged"] }), DAY5);
   assert.deepEqual(ok.row.tags, ["damaged"]);
   assert.equal(ok.row.supplierNumber, null);
 });
@@ -143,4 +144,37 @@ test("the Excel export has the ratings and no device or address hashes", async (
   assert.equal(ws.getRow(2).getCell(3).value, "وجبة المصليات ٢");
   const all = JSON.stringify(ws.getSheetValues());
   assert.ok(!/[0-9a-f]{64}/.test(all));
+});
+
+test("quick notes belong to low ratings: kept at 3 stars or fewer, dropped at 4 or 5", async () => {
+  const low = await submitRating(db, input({ stars: 3, tags: ["taste"] }), DAY5);
+  assert.deepEqual(low.row.tags, ["taste"]);
+  const high = await submitRating(db, input({ deviceId: "device-bbbbbbbbbbbbbbbb", stars: 4, tags: ["taste", "hack"] }), DAY5);
+  assert.deepEqual(high.row.tags, [], "notes sent with 4 stars are ignored, not refused");
+  // The threshold is a setting.
+  await saveSettings(db, { ...DEFAULT_SETTINGS, ramadanStart: "2027-02-08", issueStars: 2 });
+  const three = await submitRating(db, input({ deviceId: "device-cccccccccccccccc", stars: 3, tags: ["taste"] }), DAY5);
+  assert.deepEqual(three.row.tags, []);
+});
+
+test("the quick notes come from the settings: new ones count, hidden ones are refused", async () => {
+  const tags = [...DEFAULT_TAGS.map((t) => (t.key === "taste" ? { ...t, active: false } : t)), { key: "cold", ar: "الوجبة باردة", active: true, alert: true }];
+  await saveSettings(db, { ...DEFAULT_SETTINGS, ramadanStart: "2027-02-08", tags, damageAlert: 1 });
+  await submitRating(db, input({ stars: 2, tags: ["cold"] }), DAY5);
+  await assert.rejects(submitRating(db, input({ deviceId: "device-bbbbbbbbbbbbbbbb", stars: 2, tags: ["taste"] }), DAY5), RatingProblem);
+  const d = await dashboard(db, {}, DAY5);
+  assert.equal(d.tags.find((t) => t.key === "cold")!.n, 1);
+  assert.equal(d.tags.some((t) => t.key === "taste"), false, "a hidden note without counts is not listed");
+  assert.deepEqual(d.alerts.map((a) => a.site), ["makkah"], "the alert counts the notes marked for it");
+  assert.deepEqual(d.alertLabels, ["الوجبة تالفة", "الوجبة باردة"]);
+});
+
+test("the quick notes settings are checked", () => {
+  const ok = { ...DEFAULT_SETTINGS };
+  assert.deepEqual(settingsProblems(ok), []);
+  assert.ok(settingsProblems({ ...ok, issueStars: 5 }).length);
+  assert.ok(settingsProblems({ ...ok, tags: [...ok.tags, { ...ok.tags[0]! }] }).length, "duplicate key");
+  assert.ok(settingsProblems({ ...ok, tags: [{ key: "x", ar: " ", active: true, alert: false }] }).length, "empty label");
+  assert.ok(settingsProblems({ ...ok, tags: ok.tags.map((t) => ({ ...t, active: false })) }).length, "none active");
+  assert.ok(settingsProblems({ ...ok, tags: [{ key: "bad key'", ar: "x", active: true, alert: false }] }).length, "unsafe key");
 });

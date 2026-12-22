@@ -30,15 +30,25 @@ export const MEALS: MealDef[] = [
 export const mealOf = (key: string) => MEALS.find((m) => m.key === key) ?? null;
 export const isSite = (s: unknown): s is Site => SITES.some((x) => x.key === s);
 
-/** Quick notes on the rating form: problems the diner may tick. */
-export const TAGS = [
-  { key: "taste", ar: "الطعم" },
-  { key: "quantity", ar: "الكمية" },
-  { key: "damaged", ar: "الوجبة تالفة" },
-  { key: "not_sealed", ar: "المغلف غير محكم" },
-  { key: "missing", ar: "نقص صنف" },
-] as const;
-export const TAG_KEYS: string[] = TAGS.map((t) => t.key);
+/**
+ * Quick notes shown when a diner gives a low rating. The list itself lives in the settings
+ * (the supervisor adds, renames, hides and orders them); these are the defaults.
+ * `key` never changes once used, so counts stay comparable after a label is reworded.
+ * `alert`: notes counted for the spoilage alert on the dashboard.
+ */
+export interface Tag {
+  key: string;
+  ar: string;
+  active: boolean;
+  alert: boolean;
+}
+export const DEFAULT_TAGS: Tag[] = [
+  { key: "taste", ar: "الطعم", active: true, alert: false },
+  { key: "quantity", ar: "الكمية", active: true, alert: false },
+  { key: "damaged", ar: "الوجبة تالفة", active: true, alert: true },
+  { key: "not_sealed", ar: "المغلف غير محكم", active: true, alert: false },
+  { key: "missing", ar: "نقص صنف", active: true, alert: false },
+];
 
 /** Nutrients in the Word template (label = the template's row label). */
 export const NUTRIENTS = [

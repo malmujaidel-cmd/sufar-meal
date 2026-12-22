@@ -7,9 +7,9 @@ import { and, desc, eq, gte, isNull, ne, sql, type SQL } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import type { Db, DbOrTx } from "./db";
 import { ratings, suppliers } from "./db/schema";
-import { MEALS, SITES, TAGS, TAG_KEYS, mealOf, type Site } from "./catalog";
+import { MEALS, SITES, mealOf, type Site, type Tag } from "./catalog";
 import { ramadanDay, riyadhDate } from "./day";
-import { getSettings } from "./settings";
+import { getSettings, type Settings } from "./settings";
 import { keyedHash } from "./secrets";
 import { allow } from "./rate-limit";
 import { ai, AiUnavailable, COMMENT_CATEGORIES } from "./ai";
@@ -33,15 +33,15 @@ export interface RatingInput {
 }
 
 /** Whether ratings are open now, and for which day (0 = trial outside Ramadan). */
-export async function ratingWindow(db: DbOrTx, now = new Date()) {
-  const s = await getSettings(db);
+export async function ratingWindow(db: DbOrTx, now = new Date(), given?: Settings) {
+  const s = given ?? (await getSettings(db));
   const d = ramadanDay(now, s.ramadanStart, s.days, s.boundaryHour, s.rotation);
   if (d.day !== null) return { open: true, day: d.day, test: false, model: d.model };
   if (s.trialMode) return { open: true, day: 0, test: true, model: null };
   return { open: false, day: null, test: false, model: null };
 }
 
-export function ratingProblems(i: RatingInput): string[] {
+export function ratingProblems(i: RatingInput, tagKeys: string[]): string[] {
   const p: string[] = [];
   const meal = mealOf(i.mealKey);
   if (!meal) p.push("meal");
@@ -49,7 +49,7 @@ export function ratingProblems(i: RatingInput): string[] {
   else if (meal && !meal.sites.includes(i.site as Site)) p.push("site");
   if (i.supplier !== null && !(Number.isInteger(i.supplier) && i.supplier >= 1 && i.supplier <= 8)) p.push("supplier");
   if (!(Number.isInteger(i.stars) && i.stars >= 1 && i.stars <= 5)) p.push("stars");
-  if (i.tags.some((t) => !TAG_KEYS.includes(t))) p.push("tags");
+  if (i.tags.some((t) => !tagKeys.includes(t))) p.push("tags");
   if (i.comment.length > COMMENT_MAX) p.push("comment");
   if (!/^[A-Za-z0-9-]{16,64}$/.test(i.deviceId)) p.push("device");
   return p;
@@ -69,10 +69,16 @@ export async function myRating(db: DbOrTx, deviceId: string | null, mealKey: str
 
 /** Records (or edits the same day) a rating. Returns the row and whether its comment needs processing. */
 export async function submitRating(db: Db, input: RatingInput, now = new Date()) {
-  const i = { ...input, comment: input.comment.replace(/\s+/g, " ").trim(), tags: [...new Set(input.tags)] };
-  const problems = ratingProblems(i);
+  const s = await getSettings(db);
+  // The quick notes belong to low ratings only: with more stars they are not shown, and not kept.
+  const tags = Number(input.stars) <= s.issueStars ? [...new Set(input.tags)] : [];
+  const i = { ...input, comment: input.comment.replace(/\s+/g, " ").trim(), tags };
+  const problems = ratingProblems(
+    i,
+    s.tags.filter((t) => t.active).map((t) => t.key),
+  );
   if (problems.length) throw new RatingProblem(problems.join(","));
-  const w = await ratingWindow(db, now);
+  const w = await ratingWindow(db, now, s);
   if (!w.open || w.day === null) throw new RatingProblem("closed");
   const ipHash = keyedHash("ip", `${i.ip}|${riyadhDate(now)}`);
   if (!allow(`rate:${ipHash}`, PER_ADDRESS_PER_HOUR, 3600_000, now.getTime())) throw new RatingProblem("limit");
@@ -175,11 +181,13 @@ export async function dashboard(db: DbOrTx, f: RatingFilter, now = new Date()) {
     .where(w)
     .groupBy(sql`t.tag`);
   const s = await getSettings(db);
+  // Keys are checked by settingsProblems (a-z, 0-9, _), so they are safe in the array literal.
+  const alertKeys = s.tags.filter((t) => t.alert && /^[a-z0-9_]+$/.test(t.key)).map((t) => t.key);
   const hourAgo = new Date(now.getTime() - 3600_000);
   const damage = await db
     .select({ site: ratings.site, n })
     .from(ratings)
-    .where(and(eq(ratings.test, !!f.test), gte(ratings.updatedAt, hourAgo), sql`${ratings.tags} ? 'damaged'`))
+    .where(and(eq(ratings.test, !!f.test), gte(ratings.updatedAt, hourAgo), alertKeys.length ? sql`${ratings.tags} ?| ${sql.raw(`ARRAY[${alertKeys.map((k) => `'${k}'`).join(",")}]`)}` : sql`false`))
     .groupBy(ratings.site);
   const names = new Map((await db.select().from(suppliers)).map((r) => [r.number, r.name]));
   return {
@@ -203,7 +211,12 @@ export async function dashboard(db: DbOrTx, f: RatingFilter, now = new Date()) {
     })),
     byDay: byDay.map((r) => ({ day: r.day, n: r.n, avg: Number(r.avg) })),
     stars: [1, 2, 3, 4, 5].map((k) => ({ stars: k, n: stars.find((x) => x.stars === k)?.n ?? 0 })),
-    tags: TAGS.map((t) => ({ key: t.key, label: t.ar, n: tagRows.find((x) => x.tag === t.key)?.n ?? 0 })),
+    // Hidden notes still show while they have counts; notes removed from the settings show by key.
+    tags: [
+      ...s.tags.map((t) => ({ key: t.key, label: t.ar, active: t.active, n: tagRows.find((x) => x.tag === t.key)?.n ?? 0 })),
+      ...tagRows.filter((x) => !s.tags.some((t) => t.key === x.tag)).map((x) => ({ key: x.tag, label: x.tag, active: false, n: x.n })),
+    ].filter((t) => t.active || t.n > 0),
+    alertLabels: s.tags.filter((t) => t.alert).map((t) => t.ar),
     alerts: damage.filter((d) => d.n >= s.damageAlert).map((d) => ({ site: d.site, siteName: SITES.find((x) => x.key === d.site)?.ar ?? d.site, n: d.n })),
     damageAlert: s.damageAlert,
   };
@@ -238,6 +251,7 @@ export const CATEGORY_LABELS: Record<(typeof COMMENT_CATEGORIES)[number], string
 export async function exportRatings(db: DbOrTx, f: RatingFilter): Promise<Buffer> {
   const rows = await db.select().from(ratings).where(where(f)).orderBy(ratings.day, ratings.createdAt);
   const names = new Map((await db.select().from(suppliers)).map((r) => [r.number, r.name]));
+  const tagList = (await getSettings(db)).tags;
   const wb = new ExcelJS.Workbook();
   wb.creator = "m.sufar.org";
   const ws = wb.addWorksheet("التقييمات", { views: [{ rightToLeft: true, state: "frozen", ySplit: 1 }] });
@@ -265,7 +279,7 @@ export async function exportRatings(db: DbOrTx, f: RatingFilter): Promise<Buffer
       supplier: r.supplierNumber ?? "",
       supplierName: r.supplierNumber === null ? "الرمز العام" : names.get(r.supplierNumber) ?? "",
       stars: r.stars,
-      tags: r.tags.map((t) => TAGS.find((x) => x.key === t)?.ar ?? t).join("، "),
+      tags: tagLabels(r.tags, tagList),
       comment: r.comment,
       lang: r.lang,
       commentAr: r.commentAr ?? "",
@@ -276,3 +290,6 @@ export async function exportRatings(db: DbOrTx, f: RatingFilter): Promise<Buffer
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
+
+/** The labels of a rating's quick notes, as the settings name them now. */
+export const tagLabels = (keys: string[], list: Tag[]) => keys.map((k) => list.find((x) => x.key === k)?.ar ?? k).join("، ");

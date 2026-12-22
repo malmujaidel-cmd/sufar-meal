@@ -10,7 +10,8 @@ import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "./db";
 import { contents, translations } from "./db/schema";
-import { ALLERGENS, HEALTH_TEXTS, LANGUAGES, MEALS, NUTRIENTS, NOTE_FIELDS, SITES, TAGS, UI } from "./catalog";
+import { ALLERGENS, HEALTH_TEXTS, LANGUAGES, MEALS, NUTRIENTS, NOTE_FIELDS, SITES, UI } from "./catalog";
+import { getSettings } from "./settings";
 import { ai } from "./ai";
 
 export const hashOf = (s: string) => createHash("sha256").update(s.normalize("NFC")).digest("hex");
@@ -121,7 +122,7 @@ export async function sources(db: DbOrTx): Promise<Source[]> {
   for (const k of Object.keys(UI)) add(k, "ui");
   for (const m of MEALS) add(m.ar, "ui");
   for (const s of SITES) add(s.ar, "ui");
-  for (const t of TAGS) add(t.ar, "ui");
+  for (const t of (await getSettings(db)).tags) if (t.active) add(t.ar, "ui");
   for (const n of NUTRIENTS) {
     add(n.ar, "ui");
     add(n.unit, "ui");

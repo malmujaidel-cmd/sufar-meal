@@ -1,7 +1,8 @@
 import { getDb } from "@/server/db";
 import { suppliers } from "@/server/db/schema";
-import { CATEGORY_LABELS, comments } from "@/server/ratings";
-import { mealOf, SITES, TAGS } from "@/server/catalog";
+import { CATEGORY_LABELS, comments, tagLabels } from "@/server/ratings";
+import { mealOf, SITES } from "@/server/catalog";
+import { getSettings } from "@/server/settings";
 import { Flash, sp1 } from "../../flash";
 import { Filters, filterFrom, filterQuery } from "../filters";
 import { processCommentsAction } from "../../actions";
@@ -16,6 +17,7 @@ export default async function Comments({ searchParams }: { searchParams: Promise
   const c = await comments(db, f, page);
   const names = new Map((await db.select().from(suppliers)).map((r) => [r.number, r.name]));
   const pages = Math.max(1, Math.ceil(c.total / 50));
+  const tagList = (await getSettings(db)).tags;
   const q = filterQuery(f);
   return (
     <>
@@ -54,7 +56,7 @@ export default async function Comments({ searchParams }: { searchParams: Promise
                   <div className="muted">
                     {SITES.find((s) => s.key === r.site)?.ar} — {r.supplierNumber === null ? "الرمز العام" : `${r.supplierNumber} ${names.get(r.supplierNumber) ?? ""}`}
                   </div>
-                  {r.tags.length ? <div className="muted">{r.tags.map((t) => TAGS.find((x) => x.key === t)?.ar ?? t).join("، ")}</div> : null}
+                  {r.tags.length ? <div className="muted">{tagLabels(r.tags, tagList)}</div> : null}
                 </td>
                 <td className="num">{r.stars}★</td>
                 <td>

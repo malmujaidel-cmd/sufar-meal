@@ -274,13 +274,32 @@ export async function saveSettingsAction(form: FormData) {
     autoTranslate: form.get("autoTranslate") === "on",
     trialMode: form.get("trialMode") === "on",
     damageAlert: Number(s("damageAlert")),
+    issueStars: Number(s("issueStars")),
+    tags: tagsFrom(form, cur.tags),
     baseUrl: s("baseUrl").replace(/\/+$/, ""),
   };
   const problems = settingsProblems(next);
   if (problems.length) go("/admin/settings", "err", problems.join(" "));
   await saveSettings(db, next);
   await audit(db, admin.id, "settings.saved", { before: cur, after: next });
+  // A new or reworded quick note is translated into the configured languages.
+  if (next.tags.some((t) => t.active && !cur.tags.some((c) => c.ar === t.ar))) after(() => translateAllConfigured());
   go("/admin/settings", "ok", "حُفظت الإعدادات.");
+}
+
+/** The quick notes table of the settings form: existing rows keep their key; new rows get one. */
+function tagsFrom(form: FormData, current: Settings["tags"]): Settings["tags"] {
+  const count = Math.min(40, Number(form.get("tag_count")) || 0);
+  const rows: Array<Settings["tags"][number] & { order: number }> = [];
+  for (let i = 0; i < count; i++) {
+    const ar = String(form.get(`tag_ar_${i}`) ?? "").trim();
+    const existing = String(form.get(`tag_key_${i}`) ?? "");
+    const known = current.find((t) => t.key === existing);
+    if (!known && !ar) continue; // an unused blank row
+    const key = known ? known.key : `t${Date.now().toString(36)}${i}`;
+    rows.push({ key, ar, active: form.get(`tag_active_${i}`) === "on", alert: form.get(`tag_alert_${i}`) === "on", order: Number(form.get(`tag_order_${i}`)) || i + 1 });
+  }
+  return rows.sort((a, b) => a.order - b.order).map(({ order: _o, ...t }) => t);
 }
 
 /* ------------------------------- Translations -------------------------------- */

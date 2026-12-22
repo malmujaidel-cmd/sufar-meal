@@ -54,12 +54,58 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </label>
         </div>
         <div className="card">
+          <h2>الملاحظات السريعة عند التقييم المنخفض</h2>
+          <label className="f">
+            <span>تظهر الملاحظات للصائم إذا اختار</span>
+            <select name="issueStars" defaultValue={s.issueStars}>
+              {[1, 2, 3, 4].map((k) => (
+                <option key={k} value={k}>
+                  {k} {k === 1 ? "نجمة" : "نجوم"} أو أقل
+                </option>
+              ))}
+            </select>
+          </label>
+          <input type="hidden" name="tag_count" value={s.tags.length + 3} />
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: 70 }}>الترتيب</th>
+                <th>النص الذي يراه الصائم</th>
+                <th>مفعّلة</th>
+                <th>تُحسب في تنبيه التلف</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...s.tags, null, null, null].map((t, i) => (
+                <tr key={t?.key ?? `new${i}`}>
+                  <td>
+                    <input type="number" name={`tag_order_${i}`} defaultValue={i + 1} min={1} style={{ width: 60 }} />
+                    <input type="hidden" name={`tag_key_${i}`} value={t?.key ?? ""} />
+                  </td>
+                  <td>
+                    <input name={`tag_ar_${i}`} defaultValue={t?.ar ?? ""} maxLength={60} placeholder={t ? "" : "ملاحظة جديدة"} style={{ width: "100%" }} />
+                  </td>
+                  <td>
+                    <input type="checkbox" name={`tag_active_${i}`} defaultChecked={t ? t.active : true} />
+                  </td>
+                  <td>
+                    <input type="checkbox" name={`tag_alert_${i}`} defaultChecked={t?.alert ?? false} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">
+            تعديل النص لا يغيّر إحصاءات الملاحظة. الملاحظة التي لا تريدها أوقفها بدل حذفها، فتبقى أعدادها السابقة في اللوحة. النص الجديد يُترجم آليًا إلى اللغات ثم يُراجع من صفحة الترجمات.
+          </p>
+        </div>
+        <div className="card">
           <h2>التقييم</h2>
           <label className="f">
             <input type="checkbox" name="trialMode" defaultChecked={s.trialMode} /> وضع التجربة: قبول التقييمات خارج رمضان وتعليمها «تجريبية»
           </label>
           <label className="f">
-            <span>تنبيه التلف: عدد ملاحظات «الوجبة تالفة» في المدينة خلال ساعة</span>
+            <span>تنبيه التلف: عدد الملاحظات المعلَّمة «تُحسب في تنبيه التلف» في المدينة خلال ساعة</span>
             <input type="number" name="damageAlert" min={1} defaultValue={s.damageAlert} style={{ width: 90 }} />
           </label>
         </div>

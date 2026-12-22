@@ -26,7 +26,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </p>
       {d.alerts.map((a) => (
         <div key={a.site} className="msg err" role="alert">
-          تنبيه تلف: {a.n} ملاحظة «الوجبة تالفة» في {a.siteName} خلال الساعة الأخيرة (الحد {d.damageAlert}).
+          تنبيه تلف: {a.n} ملاحظة «{d.alertLabels.join("» أو «")}» في {a.siteName} خلال الساعة الأخيرة (الحد {d.damageAlert}).
         </div>
       ))}
       <Filters f={f} action="/admin" names={names} />
@@ -93,7 +93,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <tbody>
               {d.tags.map((x) => (
                 <tr key={x.key}>
-                  <td>{x.label}</td>
+                  <td>
+                    {x.label}
+                    {x.active ? null : <span className="muted"> (موقوفة)</span>}
+                  </td>
                   <td>
                     <div className="bar">
                       <i style={{ width: `${(x.n / maxTag) * 100}%` }} />

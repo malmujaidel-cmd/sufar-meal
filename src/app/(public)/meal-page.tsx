@@ -5,7 +5,7 @@
  */
 import { publicContext } from "@/server/public";
 import { Fragment } from "react";
-import { LANGUAGES, MEALS, NOTE_FIELDS, NUTRIENTS, SITES, TAGS, mealOf, type MealDef } from "@/server/catalog";
+import { LANGUAGES, MEALS, NOTE_FIELDS, NUTRIENTS, SITES, mealOf, type MealDef } from "@/server/catalog";
 import { mealView, type MealView } from "@/server/content";
 import { myRating, ratingWindow } from "@/server/ratings";
 import { rate } from "./actions";
@@ -178,10 +178,12 @@ export async function MealPage({ supplier, searchParams }: { supplier: number | 
               ))}
             </div>
           </fieldset>
-          <fieldset>
+          {/* The quick notes appear only for a low rating (settings.issueStars), without JavaScript. */}
+          <style dangerouslySetInnerHTML={{ __html: `@supports selector(:has(*)){.issues{display:none}${Array.from({ length: settings.issueStars }, (_, k) => `form:has(#s${k + 1}:checked) .issues`).join(",")}{display:block}}` }} />
+          <fieldset className="issues">
             <legend>{t("ما الذي لم يعجبك؟ (اختياري)")}</legend>
             <div className="pills">
-              {TAGS.map((g) => (
+              {settings.tags.filter((g) => g.active).map((g) => (
                 <label key={g.key}>
                   <input type="checkbox" name="tags" value={g.key} defaultChecked={mine?.tags.includes(g.key)} />
                   {t(g.ar)}

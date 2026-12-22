@@ -88,6 +88,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </table>
         </div>
         <div className="card">
+          <h2>الملاحظات السريعة</h2>
+          <table>
+            <tbody>
+              {d.tags.map((x) => (
+                <tr key={x.key}>
+                  <td>{x.label}</td>
+                  <td>
+                    <div className="bar">
+                      <i style={{ width: `${(x.n / maxTag) * 100}%` }} />
+                    </div>
+                  </td>
+                  <td className="num">{x.n}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+        <div className="card">
           <h2>حسب الرمز (المورد) والمدينة</h2>
           <table>
             <thead>
@@ -102,7 +121,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {d.bySupplier.length ? (
                 d.bySupplier.map((r) => (
                   <tr key={String(r.supplier)}>
-                    <td>{r.supplier === null ? r.name : `${r.supplier} — ${r.name}`}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{r.supplier === null ? r.name : `${r.supplier} — ${r.name}`}</td>
                     {r.sites.map((x) => (
                       <td key={x.site} className="num">
                         {x.n ? `${fmt(x.avg)} (${x.n})` : "—"}
@@ -125,25 +144,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <p className="muted">المتوسط (العدد). المدينة كما اختارها الصائم.</p>
           <p className="muted">تقييمات الرمز العام لا تُنسب لمورد.</p>
         </div>
-        <div className="card">
-          <h2>الملاحظات السريعة</h2>
-          <table>
-            <tbody>
-              {d.tags.map((x) => (
-                <tr key={x.key}>
-                  <td>{x.label}</td>
-                  <td>
-                    <div className="bar">
-                      <i style={{ width: `${(x.n / maxTag) * 100}%` }} />
-                    </div>
-                  </td>
-                  <td className="num">{x.n}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
       <div className="card">
         <h2>حسب اليوم</h2>
         <table>

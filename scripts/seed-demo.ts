@@ -24,7 +24,7 @@ async function main() {
   const start = new Date(Date.now() - 4 * 86_400_000 + 3 * 3600_000).toISOString().slice(0, 10);
   await saveSettings(db, { ...DEFAULT_SETTINGS, ramadanStart: start });
   // SAMPLE answers for the demo only: bread and pastry with gluten, dairy items with milk.
-  const sample: Record<string, string[]> = { gluten: ["خبز", "بر", "فتوت", "كيك", "معجنات", "سمبوسة", "كعك", "بسكويت", "فطيرة", "شعيرية", "برغل"], milk: ["لبن", "حليب", "جبن", "زبادي", "قشطة"] };
+  const sample: Record<string, string[]> = { gluten: ["خبز", "بر", "فتوت", "كيك", "إشريك", "كروسان", "معجنات", "سمبوسة", "كعك", "بسكويت", "فطيرة", "شعيرية", "برغل"], milk: ["لبن", "حليب", "جبن", "زبادي", "قشطة"] };
   for (const m of MEALS) {
     const exists = await db.select().from(contents).where(eq(contents.mealKey, m.key));
     if (exists.some((c) => c.status === "published")) continue;

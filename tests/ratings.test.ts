@@ -123,6 +123,9 @@ test("the dashboard counts by meal, city, supplier, day, stars and tags, and rai
   assert.equal(d.byMeal.find((m) => m.mealKey === "musalla_2" && m.site === "makkah")!.n, 2);
   assert.equal(d.byMeal.find((m) => m.mealKey === "nusk_1" && m.site === "makkah")!.n, 0);
   assert.equal(d.bySupplier.find((s) => s.supplier === null)!.name, "الرمز العام");
+  // Supplier 3 serves both cities: its ratings are split by city.
+  const s3 = d.bySupplier.find((s) => s.supplier === 3)!;
+  assert.deepEqual(s3.sites.map((x) => [x.site, x.n, x.avg]), [["makkah", 1, 1], ["madinah", 1, 5]]);
   assert.equal(d.tags.find((t) => t.key === "damaged")!.n, 2);
   assert.deepEqual(d.alerts.map((a) => a.site), ["makkah"]);
   assert.equal((await dashboard(db, { supplier: 3 }, DAY5)).total.n, 2);

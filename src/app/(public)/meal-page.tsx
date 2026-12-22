@@ -42,8 +42,30 @@ export async function MealPage({ supplier, searchParams }: { supplier: number | 
     </details>
   );
 
+  // The city: Nusk meals are in Makkah only; prayer-area meals ask once (saved on the phone).
+  const mine = selected ? await myRating(db, ctx.deviceId, selected.key, ctx.now) : null;
+  const inSites = (x: string | null | undefined) => (selected && x && selected.sites.includes(x as never) ? x : null);
+  const site = !selected ? null : selected.sites.length === 1 ? selected.sites[0]! : inSites(ctx.savedSite) ?? inSites(mine?.site);
+  const askCity = !!selected && selected.sites.length > 1 && (one(searchParams.city) === "change" || !site);
+
   let body: React.ReactNode;
-  if (!selected) {
+  if (selected && askCity) {
+    body = (
+      <>
+        <a className="back" href={href(showAll && model !== null ? { all: "1" } : {})}>
+          {tr.rtl ? "→" : "←"} {t("رجوع")}
+        </a>
+        <h1>{t("أين استلمت وجبتك؟")}</h1>
+        <div className="cards">
+          {SITES.filter((x) => selected.sites.includes(x.key)).map((x) => (
+            <a key={x.key} className="btn city" href={href({ meal: selected.key, site: x.key })} aria-current={x.key === site ? "true" : undefined}>
+              {t(x.ar)}
+            </a>
+          ))}
+        </div>
+      </>
+    );
+  } else if (!selected) {
     const shown = showAll ? MEALS : MEALS.filter((m) => m.model === model);
     const views = new Map<string, MealView>();
     for (const m of shown) views.set(m.key, await mealView(db, m.key, supplier));
@@ -82,11 +104,9 @@ export async function MealPage({ supplier, searchParams }: { supplier: number | 
     const v = await mealView(db, selected.key, supplier);
     const c = v.content;
     const window = await ratingWindow(db, ctx.now);
-    const mine = await myRating(db, ctx.deviceId, selected.key, ctx.now);
     const done = one(searchParams.done) === "1";
     const editing = one(searchParams.edit) === "1";
     const err = one(searchParams.err);
-    const defaultSite = mine?.site ?? (ctx.savedSite && selected.sites.includes(ctx.savedSite as never) ? ctx.savedSite : null);
     const num = (x: number | null, text: string) => (x === null ? text : new Intl.NumberFormat(lang === "ar" ? "ar-SA-u-nu-latn" : lang).format(x));
 
     const allergyBox = !c ? null : !v.allergens.complete ? (
@@ -144,21 +164,7 @@ export async function MealPage({ supplier, searchParams }: { supplier: number | 
           <input type="hidden" name="n" value={supplier ?? ""} />
           <input type="hidden" name="meal" value={selected.key} />
           <input type="hidden" name="lang" value={lang} />
-          {selected.sites.length > 1 ? (
-            <fieldset>
-              <legend>{t("أين استلمت وجبتك؟")}</legend>
-              <div className="pills">
-                {SITES.filter((s) => selected.sites.includes(s.key)).map((s) => (
-                  <label key={s.key}>
-                    <input type="radio" name="site" value={s.key} required defaultChecked={defaultSite === s.key} />
-                    {t(s.ar)}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : (
-            <input type="hidden" name="site" value={selected.sites[0]} />
-          )}
+          <input type="hidden" name="site" value={site ?? ""} />
           <fieldset>
             <legend>{t("تقييمك العام")}</legend>
             <div className="stars" role="radiogroup" aria-label={t("اختر عدد النجوم")}>
@@ -210,6 +216,12 @@ export async function MealPage({ supplier, searchParams }: { supplier: number | 
           {t(selected.ar)}
           {selected.model === model ? <span className="tag" style={{ fontSize: 13, marginInlineStart: 8, background: "var(--gold)", color: "#fff", borderRadius: 999, padding: "0 10px", verticalAlign: "middle" }}>{t("وجبة اليوم")}</span> : null}
         </h1>
+        {selected.sites.length > 1 && site ? (
+          <p className="place">
+            📍 {t(SITES.find((x) => x.key === site)!.ar)} ·{" "}
+            <a href={href({ meal: selected.key, city: "change" })}>{t("تغيير المدينة")}</a>
+          </p>
+        ) : null}
         {!c ? (
           <section className="panel">
             <p>{t("معلومات الوجبة غير متاحة الآن")}</p>

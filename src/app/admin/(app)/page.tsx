@@ -88,13 +88,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </table>
         </div>
         <div className="card">
-          <h2>حسب الرمز (المورد)</h2>
+          <h2>حسب الرمز (المورد) والمدينة</h2>
           <table>
             <thead>
               <tr>
                 <th>الرمز</th>
-                <th className="num">العدد</th>
-                <th className="num">المتوسط</th>
+                <th className="num">مكة المكرمة</th>
+                <th className="num">المدينة المنورة</th>
+                <th className="num">الإجمالي</th>
               </tr>
             </thead>
             <tbody>
@@ -102,19 +103,26 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 d.bySupplier.map((r) => (
                   <tr key={String(r.supplier)}>
                     <td>{r.supplier === null ? r.name : `${r.supplier} — ${r.name}`}</td>
-                    <td className="num">{r.n}</td>
-                    <td className="num">{fmt(r.avg)}</td>
+                    {r.sites.map((x) => (
+                      <td key={x.site} className="num">
+                        {x.n ? `${fmt(x.avg)} (${x.n})` : "—"}
+                      </td>
+                    ))}
+                    <td className="num">
+                      {fmt(r.avg)} ({r.n})
+                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={3} className="muted">
+                  <td colSpan={4} className="muted">
                     لا تقييمات.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          <p className="muted">المتوسط (العدد). المدينة كما اختارها الصائم.</p>
           <p className="muted">تقييمات الرمز العام لا تُنسب لمورد.</p>
         </div>
         <div className="card">

@@ -166,6 +166,7 @@ export async function dashboard(db: DbOrTx, f: RatingFilter, now = new Date()) {
   const [total] = await db.select({ n, avg }).from(ratings).where(w);
   const byMeal = await db.select({ mealKey: ratings.mealKey, site: ratings.site, n, avg }).from(ratings).where(w).groupBy(ratings.mealKey, ratings.site);
   const bySupplier = await db.select({ supplier: ratings.supplierNumber, n, avg }).from(ratings).where(w).groupBy(ratings.supplierNumber).orderBy(ratings.supplierNumber);
+  const bySupSite = await db.select({ supplier: ratings.supplierNumber, site: ratings.site, n, avg }).from(ratings).where(w).groupBy(ratings.supplierNumber, ratings.site);
   const byDay = await db.select({ day: ratings.day, n, avg }).from(ratings).where(w).groupBy(ratings.day).orderBy(ratings.day);
   const stars = await db.select({ stars: ratings.stars, n }).from(ratings).where(w).groupBy(ratings.stars);
   const tagRows = await db
@@ -189,7 +190,17 @@ export async function dashboard(db: DbOrTx, f: RatingFilter, now = new Date()) {
         return { mealKey: m.key, meal: m.ar, site, siteName: SITES.find((x) => x.key === site)!.ar, n: r?.n ?? 0, avg: r?.avg ? Number(r.avg) : null };
       }),
     ),
-    bySupplier: bySupplier.map((r) => ({ supplier: r.supplier, name: r.supplier === null ? "الرمز العام" : names.get(r.supplier) || `المورد ${r.supplier}`, n: r.n, avg: Number(r.avg) })),
+    bySupplier: bySupplier.map((r) => ({
+      supplier: r.supplier,
+      name: r.supplier === null ? "الرمز العام" : names.get(r.supplier) || `المورد ${r.supplier}`,
+      n: r.n,
+      avg: Number(r.avg),
+      // The same supplier may serve both cities: its ratings split by the city the diner chose.
+      sites: SITES.map((st) => {
+        const x = bySupSite.find((y) => y.supplier === r.supplier && y.site === st.key);
+        return { site: st.key, n: x?.n ?? 0, avg: x?.avg ? Number(x.avg) : null };
+      }),
+    })),
     byDay: byDay.map((r) => ({ day: r.day, n: r.n, avg: Number(r.avg) })),
     stars: [1, 2, 3, 4, 5].map((k) => ({ stars: k, n: stars.find((x) => x.stars === k)?.n ?? 0 })),
     tags: TAGS.map((t) => ({ key: t.key, label: t.ar, n: tagRows.find((x) => x.tag === t.key)?.n ?? 0 })),
